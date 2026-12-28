@@ -1,4 +1,5 @@
 .work/
+/开发进度.md
 node_modules/
 *.log
 .DS_Store

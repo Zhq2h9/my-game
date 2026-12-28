@@ -1,7 +1,7 @@
 global.window=global;
 const assert=require('node:assert/strict');
 require('../js/sound.js');
-const cues='select start pause victory round fight jump land punch kick hit block special launch clash ko empty'.split(' ');
+const cues='select start pause victory round fight jump land dash dodge launcher chase slam punch kick hit block special launch clash ko empty'.split(' ');
 SFX.play('start');SFX.enable(false);SFX.unlock();SFX.enable(true);
 window.AudioContext=class{constructor(){throw Error('not available')}};
 SFX.unlock();SFX.play('hit');
@@ -38,6 +38,14 @@ for(const name of cues){
  assert.equal(starts.length,stops.length);
  for(let i=prev;i<after;i++)assert(0<stops[i]-starts[i]&&stops[i]-starts[i]<1,name);
 }
+ctx.currentTime+=1;
+const light=starts.length;
+SFX.play('hit',{move:'punch',variant:1,air:true});
+const heavy=starts.length;
+ctx.currentTime+=1;
+SFX.play('hit',{move:'launcher',finisher:true});
+assert(heavy>light && starts.length-heavy>heavy-light);
+assert.equal(starts.length,stops.length);
 ctx.state='closed';SFX.play('empty');SFX.unlock();assert.notEqual(ctx,first);
 console.log('OK',cues.length,'cues,',starts.length,'voices; muted, unsupported, denied, resume, duplicate, closed checks passed');
 

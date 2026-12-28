@@ -29,6 +29,11 @@ const Selection = (() => {
         circle(g,i*6.2,-5,4.4,col);g.save();g.scale(i,1);
         path(g,'M1 8 V5 Q1 0 6.5 0 Q13 0 13 6 V8Z',col);g.restore();
       }
+    }else if(v==='training'){
+      circle(g,0,0,11,null,col,2.6);
+      circle(g,0,0,5.5,null,col,2);
+      circle(g,0,0,1.8,col);
+      d('M0 -14v5 M0 9v5 M-14 0h5 M9 0h5',2);
     }else if(v==='sound'||v==='mute'){
       path(g,'M-12 -4 H-7 L0 -10 V10 L-7 4 H-12Z',col);
       d(v==='sound'?'M4 -5 Q9 0 4 5 M8 -9 Q17 0 8 9':'M5 -4 L13 4 M5 4 L13 -4');
@@ -40,22 +45,24 @@ const Selection = (() => {
     else if(v==='arrow')path(g,'M-7 -11H0L9 0L0 11H-7L1 0Z',col);
     g.restore();
   }
+  const modes=['人机对战','双人对战','训练模式'],modeX=397,modeWidth=162;
+  const secondTag=s=>s.training?'陪练':s.cpu?'CPU':'2P';
+  function tagText(g,s,i,x,y,size){
+    const cn=i&&s.training;
+    label(g,i?secondTag(s):'1P',x,y,cn?size*.74:size,'white',{latin:!cn,slant:.12});
+  }
   function header(g,s){
     g.fillStyle='#0c0e19';g.fillRect(0,0,1280,75);
     poly(g,[0,0,343,0,274,73,0,73],'#171928');
     dots(g,0,0,360,74,6,'#393c51',(x,y)=>1.9*(1-x));
     poly(g,[288,75,355,0,366,0,299,75,307,75,375,0,380,0,314,75],'#262839');
     logo(g,30,41,.98);
-    const on=s.cpu?0:1;
-    box(g,473,15,334,44,6,'#1f2233','#34394b',1.5);
-    for(let i=0;i<2;i++){
-      const a=on===i,x=473+i*167,c=a?ink:s.hover==='mode'+i?'white':'#c8cbd8';
-      if(a){
-        box(g,x,14,167,46,6,grad(g,0,14,0,60,'#ffe751','#ffc306'),ink,2);
-        box(g,x+3,16,162,2,0,'#fff18d');
-      }
-      icon(g,i?'local':'cpu',x+37,37,c,.88);
-      label(g,i?'双人对战':'人机对战',x+99,37,20,c,{slant:.1,bold:.35});
+    for(const [i,title] of modes.entries()){
+      const a=s.mode===i,x=modeX+i*modeWidth,c=a?ink:s.hover==='mode'+i?'white':'#d2d5e4';
+      box(g,x,14,modeWidth,46,6,a?grad(g,0,14,0,60,'#ffe751','#ffc306'):'#1f2233',ink,2);
+      if(a)box(g,x+5,16,modeWidth-4,2,0,'#fff18d');
+      icon(g,['cpu','local','training'][i],x+35,37,c,.88);
+      label(g,title,x+97,37,20,c,{slant:.1,bold:.35});
     }
     const h=s.hover==='help'?gold:'#f5f5fa';
     icon(g,'keyboard',1084,37,h,.98);label(g,'按键说明',1145,37,18,h);
@@ -145,12 +152,11 @@ const Selection = (() => {
     g.translate(0,438);g.rotate(-.049);
     brush(g,-10,13,w+197,76,ink);
     brush(g,-15,53,w+137,17,i?'#0f7ce8':'#ef2a12',92);
-    let tag=i?(s.cpu?'CPU':'2P'):'1P';
     box(g,37,-16,71,41,5,c,ink,6);
     box(g,37,-16,71,41,5,null,'#fff',2);
     if(i)g.scale(-1,1);
     let sign=i?-1:1;
-    label(g,tag,sign*73,5,31,'#fff',{latin:true,slant:.14});
+    tagText(g,s,i,sign*73,5,31);
     let cx=sign*(123+w*.5);
     label(g,char.name,cx,9,56,ink,{slant:.18,bold:2,out:10});
     label(g,char.name,cx,3,56,'#fff',{slant:.18,bold:2,out:8});
@@ -203,7 +209,7 @@ const Selection = (() => {
       if(s.picks[j]!==i)continue;
       const pos=j?111:6;
       box(g,pos,-11,49,24,3,j?blue:red,ink,2);
-      label(g,j?s.cpu?'CPU':'2P':'1P',pos+25,1,19,'white',{slant:.1,latin:true});
+      tagText(g,s,j,pos+25,1,19);
     }
     g.restore();
   }
@@ -233,17 +239,17 @@ const Selection = (() => {
     for(let i=0;i<2;i++){
       const x=38+i*85,a=s.side===i,c=i?blue:red;
       box(g,x,603,80,40,6,a?c:'#252939',a?'#fff':s.hover==='side'+i?c:'#52586a',a?2:1.5);
-      label(g,i?s.cpu?'CPU':'2P':'1P',x+40,624,24,a?'white':'#bcc2d2',{slant:.12,latin:true});
+      label(g,i?secondTag(s):'1P',x+40,624,i&&s.training?18:24,a?'white':'#bcc2d2',{slant:.12,latin:!(i&&s.training)});
     }
     cast.forEach((_,i)=>card(g,s,i));
     g.save();g.translate(0,s.hover==='start'?-4:0);
-    startButton(g,974,563,254,71,'开始对战');g.restore();
+    startButton(g,974,563,254,71,s.training?'开始训练':'开始对战');g.restore();
     key(g,'A',344,698);key(g,'D',379,698);label(g,'选择 1P',435,698,15,'#c2c7d7');
-    key(g,'←',549,698);key(g,'→',584,698);label(g,s.cpu?'选择 CPU':'选择 2P',649,698,15,'#c2c7d7');
-    key(g,'Enter',804,698,64);label(g,'开始对战',879,698,15,'#c2c7d7');
+    key(g,'←',549,698);key(g,'→',584,698);label(g,'选择 '+secondTag(s),649,698,15,'#c2c7d7');
+    key(g,'Enter',804,698,64);label(g,s.training?'开始训练':'开始对战',879,698,15,'#c2c7d7');
   }
   function render(g,s,t){
-    const k=[...s.picks,s.side,s.cpu,s.hover,s.sound,g.canvas.width].join('/');
+    const k=[...s.picks,s.side,s.mode,s.hover,s.sound,g.canvas.width].join('/');
     if(k!==cacheKey){
       if(!layer)layer=document.createElement('canvas');
       layer.width=g.canvas.width;layer.height=g.canvas.height;
@@ -257,6 +263,5 @@ const Selection = (() => {
       box(g,-26+drift*1230,0,27,72,28,'#fff8b055');g.restore();
     }
   }
-  return {render,logo,icon,key,startButton};
+  return {render,logo,icon,key,startButton,modes,modeX,modeWidth,secondTag};
 })();
-

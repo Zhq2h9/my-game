@@ -125,6 +125,34 @@
       thump(t, .19);
       air(t + .028, 1300, 410, .16, .23);
     },
+    dash(t) {
+      air(t, 720, 4600, .08, .38, .025);
+      air(t + .03, 3800, 360, .19, .50, .018);
+      tone(t, 155, 55, .13, .16, 'sine', .015);
+    },
+    dodge(t) {
+      air(t, 5000, 850, .21, .37, .024);
+      tone(t + .018, 900, 170, .19, .065, 'sine', .024);
+      air(t + .095, 800, 3100, .13, .2, .022);
+    },
+    launcher(t) {
+      air(t, 240, 2900, .26, .56, .074);
+      tone(t + .02, 66, 350, .18, .17, 'triangle', .05);
+    },
+    chase(t) {
+      thump(t, .22);
+      air(t + .015, 320, 4200, .32, .54, .075);
+      tone(t + .035, 118, 690, .28, .085, 'sine', .03);
+    },
+    slam(t) {
+      thump(t, .61);
+      tone(t + .03, 96, 37, .4, .29);
+      air(t, 1900, 140, .31, .65);
+      // 碎石先后落地。
+      for (const delay of [.07, .15, .21, .27]) {
+        air(t + delay, 5000 - 8200 * delay, 960, .052, .29 - delay * .67);
+      }
+    },
     punch(t) {
       air(t, 2700, 365, .15, .42, .038);
       tone(t + .02, 218, 86, .1, .115, 'triangle');
@@ -134,11 +162,17 @@
       air(t + .045, 3500, 510, .19, .21, .052);
       tone(t + .035, 180, 53, .21, .19, 'triangle', .048);
     },
-    hit(t) {
-      thump(t, .59);
-      air(t, 3300, 600, .10, .83);
-      air(t + .022, 1560, 160, .23, .51);
-      tone(t + .012, 438, 72, .08, .18, 'triangle');
+    hit(t, event = {}) {
+      const heavy = event.finisher || event.move === 'kick' || event.move === 'launcher';
+      const pitch = 1 + (event.variant || 0) * .12 + (event.air ? .17 : 0);
+      thump(t, heavy ? .62 : .45);
+      air(t, 3300 * pitch, 600, .10, .72);
+      air(t + .022, 1560, 160, heavy ? .26 : .14, heavy ? .5 : .33);
+      tone(t + .012, 438 * pitch, 72, .08, .18, 'triangle');
+      if (event.finisher) {
+        tone(t + .04, 121, 43, .36, .28);
+        air(t + .064, 2650, 250, .25, .33);
+      }
     },
     block(t) {
       thump(t, .23);
@@ -172,14 +206,14 @@
     empty(t) { melody(t, [220, 165], .075, .12); }
   };
 
-  function play(name) {
+  function play(name, event) {
     if (!enabled || !ctx || ctx.state === 'closed' ||
         !Object.prototype.hasOwnProperty.call(cues, name)) return;
     const t = ctx.currentTime + .005;
     // 双方同时出拳等情况只播放一次相同的音效。
     if (t - last.get(name) < .035) return;
     last.set(name, t);
-    cues[name](t);
+    cues[name](t, event);
   }
 
   window.SFX = { unlock, enable, play };
